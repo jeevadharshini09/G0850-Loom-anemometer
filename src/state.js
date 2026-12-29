@@ -1,4 +1,5 @@
 import { GAME_CONFIG, GAME_STATES } from './config.js';
+import { createParticleState } from './particles.js';
 
 /**
  * Creates a fresh mutable game state object for a given level index and blueprint.
@@ -56,6 +57,9 @@ export function createGameState(levelIndex = 0, levelBlueprint = null) {
     selectedNodeIndex: 0,
     statusMessage: '',
     statusMessageTimer: 0,
+    shakeTimer: 0,
+    trailTimer: 0,
+    particles: createParticleState(),
   };
 
   if (levelBlueprint) {
@@ -78,6 +82,9 @@ export function loadLevelIntoState(state, levelIndex, levelBlueprint) {
   state.equalizeHoldTimer = 0;
   state.allBalanced = false;
   state.selectedNodeIndex = 0;
+  state.shakeTimer = 0;
+  state.trailTimer = 0;
+  state.particles = createParticleState();
 
   state.levelMeta = {
     id: levelBlueprint.id,

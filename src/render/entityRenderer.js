@@ -6,10 +6,45 @@ import { degToRad } from '../math.js';
  * and the player shuttle sprite.
  */
 export function renderEntities(ctx, state, inputState = null) {
+  renderAmbientMotes(ctx, state);
   renderTowers(ctx, state);
   renderWarpThreads(ctx, state);
   renderAnemometerNodes(ctx, state);
+  renderBurstParticles(ctx, state);
   renderPlayerShuttle(ctx, state, inputState);
+}
+
+function renderAmbientMotes(ctx, state) {
+  const motes = state.particles?.motes;
+  if (!motes || motes.length === 0) {
+    return;
+  }
+  ctx.save();
+  for (const mote of motes) {
+    ctx.globalAlpha = mote.alpha;
+    ctx.fillStyle = PALETTE.tapestryCream;
+    ctx.beginPath();
+    ctx.arc(mote.x, mote.y, mote.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function renderBurstParticles(ctx, state) {
+  const bursts = state.particles?.bursts;
+  if (!bursts || bursts.length === 0) {
+    return;
+  }
+  ctx.save();
+  for (const p of bursts) {
+    const ratio = Math.max(0, p.life / Math.max(0.01, p.maxLife));
+    ctx.globalAlpha = ratio * 0.9;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * (0.4 + ratio * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function renderTowers(ctx, state) {

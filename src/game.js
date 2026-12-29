@@ -1,9 +1,10 @@
 import { updateAnemometers } from './anemometer.js';
 import { createAudioController } from './audio.js';
-import { GAME_CONFIG, GAME_STATES } from './config.js';
+import { GAME_CONFIG, GAME_STATES, PALETTE } from './config.js';
 import { updateEmpSystem } from './emp.js';
 import { createInputManager } from './input.js';
 import { getLevelBlueprint, LEVELS } from './levels.js';
+import { spawnBurst, spawnShuttleTrail, updateParticles } from './particles.js';
 import { updatePlayer } from './player.js';
 import { renderEntities } from './render/entityRenderer.js';
 import { renderHud } from './render/hudRenderer.js';
@@ -38,10 +39,15 @@ export function stepGame(state, inputState, dt, audio = null) {
   if (state.mode !== GAME_STATES.PLAYING) {
     updateAnemometers(state, safeDt);
     updateWarpThreads(state, safeDt);
+    updateParticles(state, safeDt);
     return state.mode;
   }
 
   state.levelTime += safeDt;
+
+  if (state.shakeTimer > 0) {
+    state.shakeTimer = Math.max(0, state.shakeTimer - safeDt);
+  }
 
   const blueprint = getLevelBlueprint(state.levelIndex);
   const playerResult = updatePlayer(state, inputState, blueprint.bounds, safeDt);
@@ -49,13 +55,38 @@ export function stepGame(state, inputState, dt, audio = null) {
     audio.playRotorTick();
   }
 
+  state.trailTimer = (state.trailTimer ?? 0) + safeDt;
+  if (state.trailTimer >= 0.065) {
+    state.trailTimer = 0;
+    spawnShuttleTrail(state);
+  }
+
   const empResult = updateEmpSystem(state, safeDt);
-  if (empResult.pulsed && audio) {
-    audio.playEmpPulse();
+  if (empResult.pulsed) {
+    spawnBurst(state, state.emp.pulseOriginX, state.emp.pulseOriginY, {
+      count: 14,
+      color: PALETTE.empPulse,
+      speedMin: 45,
+      speedMax: 140,
+      life: 0.6,
+      size: 3.2,
+    });
+    if (audio) {
+      audio.playEmpPulse();
+    }
   }
 
   const warpResult = updateWarpThreads(state, safeDt, blueprint.bounds);
   if (warpResult.hit) {
+    state.shakeTimer = 0.25;
+    spawnBurst(state, state.player.x, state.player.y, {
+      count: 16,
+      color: PALETTE.warpThread,
+      speedMin: 55,
+      speedMax: 160,
+      life: 0.55,
+      size: 3.5,
+    });
     if (inputState) {
       inputState.moveTarget = null;
     }
@@ -65,6 +96,7 @@ export function stepGame(state, inputState, dt, audio = null) {
     if (state.mode === GAME_STATES.GAME_OVER && audio) {
       audio.playFailTone();
     }
+    updateParticles(state, safeDt);
     return state.mode;
   }
 
@@ -72,6 +104,7 @@ export function stepGame(state, inputState, dt, audio = null) {
 
   const prevMode = state.mode;
   const towerResult = updateTowers(state, safeDt);
+  updateParticles(state, safeDt);
 
   if (prevMode === GAME_STATES.PLAYING && state.mode === GAME_STATES.GAME_OVER && audio) {
     audio.playFailTone();
@@ -79,6 +112,16 @@ export function stepGame(state, inputState, dt, audio = null) {
   }
 
   if (towerResult.levelCleared) {
+    for (const tower of state.towers) {
+      spawnBurst(state, tower.x, tower.y, {
+        count: 12,
+        color: PALETTE.tapestryGold,
+        speedMin: 40,
+        speedMax: 125,
+        life: 0.85,
+        size: 3.4,
+      });
+    }
     recordBestTime(state);
     const isLastLevel = state.levelIndex >= LEVELS.length - 1;
     transitionMode(
