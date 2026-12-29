@@ -3,6 +3,7 @@ import { createGameController } from './game.js';
 const canvas = document.getElementById('game-canvas');
 const btnLevel1 = document.getElementById('btn-level-1');
 const btnLevel2 = document.getElementById('btn-level-2');
+const btnPause = document.getElementById('btn-pause');
 const btnRestart = document.getElementById('btn-restart');
 const btnMute = document.getElementById('btn-mute');
 
@@ -16,6 +17,11 @@ if (canvas) {
         btnLevel1.classList.toggle('btn-active', state.levelIndex === 0);
         btnLevel2.classList.toggle('btn-active', state.levelIndex === 1);
       }
+      if (btnPause) {
+        const isPaused = state.mode === 'PAUSED';
+        btnPause.textContent = isPaused ? 'Resume (P)' : 'Pause (P)';
+        btnPause.classList.toggle('btn-active', isPaused);
+      }
     },
   });
 
@@ -26,6 +32,10 @@ if (canvas) {
   btnLevel2?.addEventListener('click', () => {
     controller.startLevel(1, true);
     btnLevel2.blur();
+  });
+  btnPause?.addEventListener('click', () => {
+    controller.togglePause();
+    btnPause.blur();
   });
   btnRestart?.addEventListener('click', () => {
     controller.restartCurrentLevel();

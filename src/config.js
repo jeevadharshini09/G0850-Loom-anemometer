@@ -9,6 +9,7 @@ export const CANVAS_HEIGHT = 600;
 export const GAME_STATES = Object.freeze({
   MENU: 'MENU',
   PLAYING: 'PLAYING',
+  PAUSED: 'PAUSED',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
   GAME_OVER: 'GAME_OVER',
   VICTORY: 'VICTORY',

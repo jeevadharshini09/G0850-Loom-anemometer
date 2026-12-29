@@ -1,4 +1,5 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH, GAME_STATES, PALETTE } from '../config.js';
+import { formatDuration } from '../state.js';
 
 /**
  * Renders the top HUD bar (level info, equalization hold meter, EMP timer, stealth alert),
@@ -34,7 +35,7 @@ function renderTopHud(ctx, state) {
   ctx.font = '11px "Segoe UI", sans-serif';
   const balancedCount = state.towers.filter((t) => t.balanced).length;
   ctx.fillText(
-    `Towers Equalized: ${balancedCount}/${state.towers.length}   |   Target: ${state.levelMeta?.targetWind ?? 60}`,
+    `Towers: ${balancedCount}/${state.towers.length}  |  Target: ${state.levelMeta?.targetWind ?? 60}  |  Time: ${formatDuration(state.levelTime)}`,
     16,
     36,
   );
@@ -157,15 +158,25 @@ function renderStateOverlay(ctx, state) {
   let cta = 'Click Canvas or Press ENTER / SPACE to Start';
   let titleColor = PALETTE.tapestryGold;
 
-  if (state.mode === GAME_STATES.LEVEL_COMPLETE) {
+  if (state.mode === GAME_STATES.PAUSED) {
+    title = 'Game Paused';
+    subtitle = `${state.levelMeta?.name ?? 'Loom Anemometer'} — Elapsed: ${formatDuration(state.levelTime)}`;
+    detail = 'Press P / ESC to resume, or R to restart the current level.';
+    cta = 'Click Canvas or Press ENTER / SPACE to Resume';
+    titleColor = PALETTE.windStream;
+  } else if (state.mode === GAME_STATES.LEVEL_COMPLETE) {
+    const levelId = state.levelMeta?.id ?? state.levelIndex + 1;
+    const best = state.bestTimes?.[levelId];
     title = 'Level 1 Complete!';
-    subtitle = 'All tapestry loft wind-speed gauges equalized.';
+    subtitle = `Cleared in ${formatDuration(state.levelTime)}${best !== undefined ? `  (Best: ${formatDuration(best)})` : ''}`;
     detail = 'Next: Level 2 — Grand Tapestry Loft (with moving tangled warp threads).';
     cta = 'Click or Press ENTER / SPACE for Level 2';
     titleColor = PALETTE.gaugeBalanced;
   } else if (state.mode === GAME_STATES.VICTORY) {
+    const levelId = state.levelMeta?.id ?? state.levelIndex + 1;
+    const best = state.bestTimes?.[levelId];
     title = 'All Towers Equalized — Victory!';
-    subtitle = 'You mastered the shuttle-weft anemometers across both tapestry lofts.';
+    subtitle = `Level 2 Time: ${formatDuration(state.levelTime)}${best !== undefined ? `  (Best: ${formatDuration(best)})` : ''}`;
     detail = `Final Stealth Alert: ${Math.round(state.alert)}%`;
     cta = 'Click or Press ENTER / R to Play Again';
     titleColor = PALETTE.gaugeBalanced;

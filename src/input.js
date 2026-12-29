@@ -80,9 +80,17 @@ export function createInputManager(canvas, getState, callbacks = {}) {
       callbacks.onToggleMute();
       return;
     }
+    if ((key === 'p' || key === 'escape') && callbacks.onTogglePause) {
+      if (state.mode === GAME_STATES.PLAYING || state.mode === GAME_STATES.PAUSED) {
+        callbacks.onTogglePause();
+        return;
+      }
+    }
 
     if ((key === 'enter' || key === ' ') && state.mode !== GAME_STATES.PLAYING) {
-      if (callbacks.onConfirm) {
+      if (state.mode === GAME_STATES.PAUSED && callbacks.onTogglePause) {
+        callbacks.onTogglePause();
+      } else if (callbacks.onConfirm) {
         callbacks.onConfirm();
       }
       return;
@@ -122,7 +130,9 @@ export function createInputManager(canvas, getState, callbacks = {}) {
 
     const state = getState();
     if (state.mode !== GAME_STATES.PLAYING) {
-      if (callbacks.onConfirm) {
+      if (state.mode === GAME_STATES.PAUSED && callbacks.onTogglePause) {
+        callbacks.onTogglePause();
+      } else if (callbacks.onConfirm) {
         callbacks.onConfirm();
       }
       return;

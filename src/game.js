@@ -8,7 +8,12 @@ import { updatePlayer } from './player.js';
 import { renderEntities } from './render/entityRenderer.js';
 import { renderHud } from './render/hudRenderer.js';
 import { renderLoftBackground } from './render/loftRenderer.js';
-import { createGameState, loadLevelIntoState, transitionMode } from './state.js';
+import {
+  createGameState,
+  loadLevelIntoState,
+  recordBestTime,
+  transitionMode,
+} from './state.js';
 import { updateTowers } from './towers.js';
 import { updateWarpThreads } from './warpThreads.js';
 
@@ -18,6 +23,11 @@ import { updateWarpThreads } from './warpThreads.js';
  */
 export function stepGame(state, inputState, dt, audio = null) {
   const safeDt = Math.min(Math.max(0, dt), GAME_CONFIG.maxDt);
+
+  if (state.mode === GAME_STATES.PAUSED) {
+    return state.mode;
+  }
+
   state.elapsed += safeDt;
 
   if (state.statusMessageTimer > 0) {
@@ -30,6 +40,8 @@ export function stepGame(state, inputState, dt, audio = null) {
     updateWarpThreads(state, safeDt);
     return state.mode;
   }
+
+  state.levelTime += safeDt;
 
   const blueprint = getLevelBlueprint(state.levelIndex);
   const playerResult = updatePlayer(state, inputState, blueprint.bounds, safeDt);
@@ -67,6 +79,7 @@ export function stepGame(state, inputState, dt, audio = null) {
   }
 
   if (towerResult.levelCleared) {
+    recordBestTime(state);
     const isLastLevel = state.levelIndex >= LEVELS.length - 1;
     transitionMode(
       state,
@@ -130,10 +143,23 @@ export function createGameController(canvas, uiCallbacks = {}) {
     return state.muted;
   }
 
+  function togglePause() {
+    if (state.mode === GAME_STATES.PLAYING) {
+      transitionMode(state, GAME_STATES.PAUSED);
+      input.clearTransient();
+      syncUi();
+    } else if (state.mode === GAME_STATES.PAUSED) {
+      transitionMode(state, GAME_STATES.PLAYING);
+      syncUi();
+    }
+    return state.mode;
+  }
+
   const input = createInputManager(canvas, () => state, {
     onRestart: restartCurrentLevel,
     onConfirm: handleConfirm,
     onToggleMute: toggleMute,
+    onTogglePause: togglePause,
     onRotorAdjust: () => audio.playRotorTick(),
   });
 
@@ -179,5 +205,6 @@ export function createGameController(canvas, uiCallbacks = {}) {
     startLevel,
     restartCurrentLevel,
     toggleMute,
+    togglePause,
   };
 }

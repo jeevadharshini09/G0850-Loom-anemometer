@@ -8,6 +8,8 @@ export function createGameState(levelIndex = 0, levelBlueprint = null) {
     mode: GAME_STATES.MENU,
     levelIndex,
     elapsed: 0,
+    levelTime: 0,
+    bestTimes: {},
     muted: false,
 
     // Stealth / alert tracking
@@ -70,6 +72,7 @@ export function createGameState(levelIndex = 0, levelBlueprint = null) {
 export function loadLevelIntoState(state, levelIndex, levelBlueprint) {
   state.levelIndex = levelIndex;
   state.elapsed = 0;
+  state.levelTime = 0;
   state.alert = 0;
   state.failReason = '';
   state.equalizeHoldTimer = 0;
@@ -184,4 +187,28 @@ export function addAlert(state, delta, reason = 'Detected by tapestry loft senso
     transitionMode(state, GAME_STATES.GAME_OVER, reason);
   }
   return state.alert;
+}
+
+/**
+ * Formats a duration in seconds as `MM:SS.d` for HUD and overlay readouts.
+ */
+export function formatDuration(seconds) {
+  const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+  const mins = Math.floor(safe / 60);
+  const secs = Math.floor(safe % 60);
+  const tenths = Math.floor((safe - Math.floor(safe)) * 10);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+
+/**
+ * Records a completed level time if it beats the current best for that level.
+ */
+export function recordBestTime(state) {
+  const id = state.levelMeta?.id ?? state.levelIndex + 1;
+  const prev = state.bestTimes[id];
+  if (prev === undefined || state.levelTime < prev) {
+    state.bestTimes[id] = state.levelTime;
+    return true;
+  }
+  return false;
 }
