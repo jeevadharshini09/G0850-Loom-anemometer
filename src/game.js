@@ -207,8 +207,16 @@ export function createGameController(canvas, uiCallbacks = {}) {
   });
 
   function render() {
+    ctx.save();
+    if (state.shakeTimer > 0) {
+      const mag = state.shakeTimer * 18;
+      const sx = Math.sin(state.elapsed * 95) * mag;
+      const sy = Math.cos(state.elapsed * 110) * mag * 0.7;
+      ctx.translate(sx, sy);
+    }
     renderLoftBackground(ctx, state);
     renderEntities(ctx, state, input.state);
+    ctx.restore();
     renderHud(ctx, state);
   }
 

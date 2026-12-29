@@ -54,9 +54,23 @@ function renderTowers(ctx, state) {
     ctx.save();
     ctx.translate(tower.x, tower.y);
 
-    // Tower housing
+    // Tower housing glow when balanced or overdriven
     const w = 136;
     const h = 72;
+    if (tower.balanced) {
+      const pulse = 0.2 + Math.sin(state.elapsed * 4.5) * 0.09;
+      ctx.fillStyle = `rgba(79, 209, 139, ${pulse.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 12);
+      ctx.fill();
+    } else if (tower.overdriven) {
+      const pulse = 0.18 + Math.sin(state.elapsed * 10) * 0.1;
+      ctx.fillStyle = `rgba(224, 93, 83, ${pulse.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 12);
+      ctx.fill();
+    }
+
     ctx.fillStyle = PALETTE.towerFrame;
     ctx.strokeStyle = tower.balanced
       ? PALETTE.gaugeBalanced
@@ -159,6 +173,29 @@ function renderAnemometerNodes(ctx, state) {
         : PALETTE.brassDark;
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    // Directional channel guide ticks for linked towers
+    for (const link of node.links) {
+      const tickRad = degToRad(link.channelAngleDeg);
+      const innerR = radius + 8;
+      const outerR = radius + 15;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(tickRad) * innerR, Math.sin(tickRad) * innerR);
+      ctx.lineTo(Math.cos(tickRad) * outerR, Math.sin(tickRad) * outerR);
+      ctx.strokeStyle = 'rgba(231, 190, 106, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Radial EMP warning countdown ring on the next target node
+    if (isRecent && !node.locked && state.emp.interval > 0) {
+      const ratio = Math.max(0, Math.min(1, state.emp.timer / state.emp.interval));
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.strokeStyle = state.emp.timer <= 2.5 ? PALETTE.empLock : 'rgba(121, 194, 255, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
     // Spinning 3-cup rotor arms
     for (let arm = 0; arm < 3; arm += 1) {

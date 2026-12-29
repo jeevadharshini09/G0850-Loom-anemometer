@@ -6,12 +6,38 @@ import { formatDuration } from '../state.js';
  * contextual bottom banner, and Menu / Win / Lose overlays.
  */
 export function renderHud(ctx, state) {
+  renderAlertVignette(ctx, state);
   renderTopHud(ctx, state);
   renderBottomHint(ctx, state);
 
   if (state.mode !== GAME_STATES.PLAYING) {
     renderStateOverlay(ctx, state);
   }
+}
+
+function renderAlertVignette(ctx, state) {
+  const ratio = state.alert / Math.max(1, state.maxAlert);
+  if (ratio <= 0.45 && state.shakeTimer <= 0) {
+    return;
+  }
+  const intensity = Math.max(
+    state.shakeTimer > 0 ? Math.min(0.32, state.shakeTimer * 1.1) : 0,
+    Math.max(0, (ratio - 0.45) / 0.55) * (0.22 + Math.sin(state.elapsed * 6) * 0.05),
+  );
+  ctx.save();
+  const grad = ctx.createRadialGradient(
+    CANVAS_WIDTH / 2,
+    CANVAS_HEIGHT / 2,
+    CANVAS_HEIGHT * 0.32,
+    CANVAS_WIDTH / 2,
+    CANVAS_HEIGHT / 2,
+    CANVAS_WIDTH * 0.62,
+  );
+  grad.addColorStop(0, 'rgba(216, 75, 106, 0)');
+  grad.addColorStop(1, `rgba(216, 75, 106, ${Math.min(0.45, intensity).toFixed(3)})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 44, CANVAS_WIDTH, CANVAS_HEIGHT - 44);
+  ctx.restore();
 }
 
 function renderTopHud(ctx, state) {
