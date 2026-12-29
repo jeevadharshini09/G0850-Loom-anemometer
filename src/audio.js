@@ -76,5 +76,14 @@ export function createAudioController() {
     playFailTone() {
       playTone({ freq: 210, endFreq: 90, duration: 0.35, type: 'sawtooth', gain: 0.08 });
     },
+    playEmpWarningTick() {
+      playTone({ freq: 880, endFreq: 760, duration: 0.06, type: 'sine', gain: 0.035 });
+    },
+    playBalancedChime() {
+      playTone({ freq: 523.25, endFreq: 659.25, duration: 0.16, type: 'triangle', gain: 0.055 });
+    },
+    playPauseToggle() {
+      playTone({ freq: 392, endFreq: 311, duration: 0.08, type: 'sine', gain: 0.04 });
+    },
   };
 }

@@ -149,3 +149,25 @@ body {
 .controls-bar strong {
   color: var(--text-linen);
 }
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+
+  .btn {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+  }
+
+  .controls-bar {
+    font-size: 0.75rem;
+    justify-content: center;
+  }
+}

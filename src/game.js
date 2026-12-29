@@ -61,7 +61,9 @@ export function stepGame(state, inputState, dt, audio = null) {
     spawnShuttleTrail(state);
   }
 
+  const prevEmpSecond = Math.ceil(state.emp.timer);
   const empResult = updateEmpSystem(state, safeDt);
+  const nextEmpSecond = Math.ceil(state.emp.timer);
   if (empResult.pulsed) {
     spawnBurst(state, state.emp.pulseOriginX, state.emp.pulseOriginY, {
       count: 14,
@@ -74,6 +76,14 @@ export function stepGame(state, inputState, dt, audio = null) {
     if (audio) {
       audio.playEmpPulse();
     }
+  } else if (
+    audio &&
+    typeof audio.playEmpWarningTick === 'function' &&
+    nextEmpSecond < prevEmpSecond &&
+    nextEmpSecond > 0 &&
+    nextEmpSecond <= 3
+  ) {
+    audio.playEmpWarningTick();
   }
 
   const warpResult = updateWarpThreads(state, safeDt, blueprint.bounds);
@@ -103,8 +113,19 @@ export function stepGame(state, inputState, dt, audio = null) {
   updateAnemometers(state, safeDt);
 
   const prevMode = state.mode;
+  const wasBalanced = state.allBalanced;
   const towerResult = updateTowers(state, safeDt);
   updateParticles(state, safeDt);
+
+  if (
+    !wasBalanced &&
+    towerResult.allBalanced &&
+    !towerResult.levelCleared &&
+    audio &&
+    typeof audio.playBalancedChime === 'function'
+  ) {
+    audio.playBalancedChime();
+  }
 
   if (prevMode === GAME_STATES.PLAYING && state.mode === GAME_STATES.GAME_OVER && audio) {
     audio.playFailTone();
@@ -190,9 +211,11 @@ export function createGameController(canvas, uiCallbacks = {}) {
     if (state.mode === GAME_STATES.PLAYING) {
       transitionMode(state, GAME_STATES.PAUSED);
       input.clearTransient();
+      audio.playPauseToggle?.();
       syncUi();
     } else if (state.mode === GAME_STATES.PAUSED) {
       transitionMode(state, GAME_STATES.PLAYING);
+      audio.playPauseToggle?.();
       syncUi();
     }
     return state.mode;
