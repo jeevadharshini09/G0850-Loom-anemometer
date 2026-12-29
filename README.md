@@ -32,9 +32,18 @@ Navigate your weaving shuttle across the tapestry loft floor, approach brass cup
 | Move Shuttle | `WASD` / `Arrow Keys` or Click loft floor |
 | Select / Glide to Node | `1`–`3` or `Tab` |
 | Angle Cup Rotor | `Q` / `E` (or `[` / `]`) when near a node, or Click & Drag rotor |
+| Toggle Pause | `P` / `Escape` or **Pause (P)** button |
 | Instant Restart | `R` or **Restart (R)** button |
 | Start / Advance / Retry | `Enter` / `Space` or Click overlay |
 | Toggle Audio | `M` or **Sound** button |
+
+## Visual & Audio Feedback
+
+- **Pedestal Channel Guides:** Brass guide ticks around every anemometer ring mark the direction of its linked wind-tower conduits.
+- **EMP Countdown Arc:** A radial countdown arc wraps the `NEXT EMP TARGET` rotor, paired with subtle countdown warning ticks in the final 3 seconds.
+- **Ambient Loft Atmosphere:** Floating tapestry lint motes accelerate with tower airflow, shuttle wake trails trace movement, and radial particle bursts fire on EMP pulses, warp snags, and level clears.
+- **Level Timer & Best Times:** Elapsed time (`MM:SS.d`) is displayed in the HUD and best clear times are tracked per level across retries.
+- **Stealth Alert Vignette & Micro-Shake:** Colliding with moving warp threads triggers a brief camera shake and a crimson edge vignette as alert climbs above `45%`.
 
 ## Running Locally
 
@@ -57,7 +66,8 @@ The zero-dependency test suite in `tests/game.test.js` runs in both browsers and
 
 - `index.html` / `styles/main.css` — Canvas shell, top bar level/restart/mute controls, and controls footer
 - `src/config.js` — Canvas dimensions, tapestry-loft color palette, and gameplay constants
-- `src/state.js` — Mutable game state container and state machine (`MENU`, `PLAYING`, `LEVEL_COMPLETE`, `GAME_OVER`, `VICTORY`)
+- `src/state.js` — Mutable game state container, timer/best-time helpers, and state machine (`MENU`, `PLAYING`, `PAUSED`, `LEVEL_COMPLETE`, `GAME_OVER`, `VICTORY`)
+- `src/particles.js` — Deterministic ambient loft motes, shuttle wake trail, and burst particle system
 - `src/math.js` — Angle normalization, directional wind projection, and circle-vs-segment collision math
 - `src/levels.js` — Level 1 and Level 2 blueprints
 - `src/anemometer.js` — Cup-rotor rotation, EMP lock enforcement, and tower wind coupling

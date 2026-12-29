@@ -9,7 +9,20 @@ import {
   normalizeAngleDeg,
   shortestAngleDiffDeg,
 } from '../src/math.js';
-import { createGameState, loadLevelIntoState, transitionMode } from '../src/state.js';
+import {
+  createGameState,
+  formatDuration,
+  loadLevelIntoState,
+  recordBestTime,
+  transitionMode,
+} from '../src/state.js';
+import {
+  AMBIENT_MOTE_COUNT,
+  MAX_PARTICLES,
+  spawnBurst,
+  updateParticles,
+} from '../src/particles.js';
+import { updateTowers } from '../src/towers.js';
 import { updateWarpThreads } from '../src/warpThreads.js';
 
 function assert(condition, message) {
@@ -170,6 +183,73 @@ test('warpThreads & gameOver: colliding with Level 2 warp threads spikes alert a
   assert(state.alert === 0, 'restart must reset alert to 0');
   assert(state.mode === GAME_STATES.PLAYING, 'restart must return to PLAYING');
   assert(state.equalizeHoldTimer === 0, 'restart must reset equalizeHoldTimer');
+});
+
+test('pause & timer: PAUSED freezes simulation and formatDuration/recordBestTime behave correctly', () => {
+  const lvl1 = getLevelBlueprint(0);
+  const state = createGameState(0, lvl1);
+  transitionMode(state, GAME_STATES.PLAYING);
+  const input = emptyInput();
+  input.right = true;
+
+  stepGame(state, input, 0.05);
+  const savedTime = state.levelTime;
+  const savedX = state.player.x;
+  const savedEmp = state.emp.timer;
+  assert(savedTime > 0, 'levelTime should advance while playing');
+
+  transitionMode(state, GAME_STATES.PAUSED);
+  for (let i = 0; i < 10; i += 1) {
+    stepGame(state, input, 0.05);
+  }
+  assertApprox(state.levelTime, savedTime, 1e-9, 'levelTime must freeze while paused');
+  assertApprox(state.player.x, savedX, 1e-9, 'player must freeze while paused');
+  assertApprox(state.emp.timer, savedEmp, 1e-9, 'EMP countdown must freeze while paused');
+
+  assert(formatDuration(65.4) === '01:05.4', 'formatDuration must format MM:SS.d');
+  state.levelTime = 12.5;
+  assert(recordBestTime(state) === true, 'first clear should set best time');
+  state.levelTime = 18.0;
+  assert(recordBestTime(state) === false, 'slower run must not overwrite best time');
+  state.levelTime = 9.2;
+  assert(recordBestTime(state) === true, 'faster run should update best time');
+  assertApprox(state.bestTimes[1], 9.2, 1e-6, 'best time should equal fastest run');
+});
+
+test('particles: ambient motes update and burst pool caps cleanly without NaN', () => {
+  const lvl1 = getLevelBlueprint(0);
+  const state = createGameState(0, lvl1);
+  assert(state.particles.motes.length === AMBIENT_MOTE_COUNT, 'expected seeded ambient motes');
+
+  for (let i = 0; i < 20; i += 1) {
+    spawnBurst(state, 480, 300, { count: 12, life: 0.4 });
+  }
+  assert(state.particles.bursts.length <= MAX_PARTICLES, 'burst pool must stay capped');
+
+  updateParticles(state, 0.05);
+  assert(state.particles.motes.every((m) => Number.isFinite(m.x) && Number.isFinite(m.y)), 'motes must remain finite');
+  for (let i = 0; i < 12; i += 1) {
+    updateParticles(state, 0.05);
+  }
+  assert(state.particles.bursts.length === 0, 'expired burst particles must be removed');
+});
+
+test('towers: overdrive raises alert and calm state decays alert smoothly', () => {
+  const lvl1 = getLevelBlueprint(0);
+  const state = createGameState(0, lvl1);
+  transitionMode(state, GAME_STATES.PLAYING);
+
+  state.towers[0].rawInputWind = 95;
+  state.towers[0].currentWind = 95;
+  updateTowers(state, 0.5);
+  assert(state.towers[0].overdriven === true, 'tower above overdrive threshold must flag overdriven');
+  assert(state.alert > 0, 'overdriven tower should raise stealth alert');
+
+  const peaked = state.alert;
+  state.towers[0].rawInputWind = 60;
+  state.towers[0].currentWind = 60;
+  updateTowers(state, 0.5);
+  assert(state.alert < peaked, 'calm towers should decay alert');
 });
 
 export function runTests() {
